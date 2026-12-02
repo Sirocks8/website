@@ -751,3 +751,9 @@ h1 {
     text-align: center;
 }
 
+.price {
+    margin-left: 0.3em;
+    font-weight: 600;
+    color: #2e7d32;
+}
+

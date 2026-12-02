@@ -1,4 +1,3 @@
-
 // ================================
 // POKEMON GALLERY CONFIGURATION
 // ================================
@@ -85,9 +84,18 @@ function createPokemonCard(name, images) {
 
     });
 
+    // NAME + PRICE
+
     const title = document.createElement("h2");
     title.className = "naam";
     title.textContent = displayName;
+
+    if (images.price) {
+        const price = document.createElement("span");
+        price.className = "price";
+        price.textContent = `€${images.price}`;
+        title.append(" ", price);
+    }
 
     cardItem.append(button, title);
 
@@ -180,25 +188,32 @@ async function loadPokemon() {
         const pokemon = new Map();
 
         // FIND FRONT AND BACK IMAGES
+        // Examples: mewtwo-front-75.jpg, mewtwo-back.jpg
+        // A number after "front" is the price in euros.
 
         files.forEach(file => {
 
             if (file.type !== "file") return;
 
             const match = file.name.match(
-                /^(.+)-(front|back)\.(jpg|jpeg|png|webp)$/i
+                /^(.+)-(front|back)(?:-(\d+))?\.(jpg|jpeg|png|webp)$/i
             );
 
             if (!match) return;
 
             const name = match[1].toLowerCase();
             const side = match[2].toLowerCase();
+            const price = match[3];
 
             if (!pokemon.has(name)) {
                 pokemon.set(name, {});
             }
 
             pokemon.get(name)[side] = file.name;
+
+            if (price && side === "front") {
+                pokemon.get(name).price = price;
+            }
 
         });
 
