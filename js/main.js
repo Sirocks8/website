@@ -30,6 +30,118 @@ const searchInput = document.getElementById("pokemon-search");
 
 let allPokemon = [];
 
+// ================================
+// ZOOM VIEWER (ENLARGED CARD)
+// ================================
+
+let viewer = null;
+let viewerCard = null;
+let viewerFront = null;
+let viewerBack = null;
+let viewerSourceCard = null;
+let viewerPreviousFocus = null;
+
+function buildViewer() {
+
+    viewer = document.createElement("div");
+    viewer.className = "card-viewer";
+    viewer.setAttribute("role", "dialog");
+    viewer.setAttribute("aria-modal", "true");
+    viewer.setAttribute("aria-label", "Enlarged card");
+
+    const closeButton = document.createElement("button");
+    closeButton.className = "card-viewer-close";
+    closeButton.type = "button";
+    closeButton.setAttribute("aria-label", "Close enlarged card");
+    closeButton.textContent = "✕";
+
+    viewerCard = document.createElement("button");
+    viewerCard.className = "kaart kaart-large";
+    viewerCard.type = "button";
+    viewerCard.setAttribute("aria-label", "Flip card");
+    viewerCard.setAttribute("aria-pressed", "false");
+
+    const inner = document.createElement("span");
+    inner.className = "kaart-binnen";
+
+    viewerFront = document.createElement("img");
+    viewerFront.className = "front";
+
+    viewerBack = document.createElement("img");
+    viewerBack.className = "back";
+
+    inner.append(viewerFront, viewerBack);
+    viewerCard.appendChild(inner);
+
+    const hint = document.createElement("p");
+    hint.className = "card-viewer-hint";
+    hint.textContent = "Click the card to flip it";
+
+    viewer.append(closeButton, viewerCard, hint);
+    document.body.appendChild(viewer);
+
+    // Flip the enlarged card
+    viewerCard.addEventListener("click", (event) => {
+        event.stopPropagation();
+        viewerCard.classList.toggle("omgedraaid");
+        viewerCard.setAttribute(
+            "aria-pressed",
+            viewerCard.classList.contains("omgedraaid")
+        );
+    });
+
+    // Close: X button, click outside the card, or Escape
+    closeButton.addEventListener("click", closeViewer);
+    viewer.addEventListener("click", closeViewer);
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeViewer();
+    });
+
+}
+
+function openViewer(displayName, front, back, sourceCard) {
+
+    if (!viewer) buildViewer();
+
+    viewerSourceCard = sourceCard;
+    viewerPreviousFocus = document.activeElement;
+
+    viewerFront.src = front.src;
+    viewerFront.alt = `${displayName} card front`;
+    viewerBack.src = back.src;
+    viewerBack.alt = `${displayName} card back`;
+
+    // Open in the same state (front or back) as the small card
+    const flipped = sourceCard.classList.contains("omgedraaid");
+    viewerCard.classList.toggle("omgedraaid", flipped);
+    viewerCard.setAttribute("aria-pressed", flipped);
+
+    viewer.classList.add("active");
+    document.body.style.overflow = "hidden";
+    viewerCard.focus();
+
+}
+
+function closeViewer() {
+
+    if (!viewer || !viewer.classList.contains("active")) return;
+
+    // Keep the small card in the same state as the enlarged one
+    if (viewerSourceCard) {
+        const flipped = viewerCard.classList.contains("omgedraaid");
+        viewerSourceCard.classList.toggle("omgedraaid", flipped);
+        viewerSourceCard.setAttribute("aria-pressed", flipped);
+    }
+
+    viewer.classList.remove("active");
+    document.body.style.overflow = "";
+
+    if (viewerPreviousFocus) viewerPreviousFocus.focus();
+
+    viewerSourceCard = null;
+
+}
 
 // ================================
 // CREATE A POKEMON CARD
@@ -97,7 +209,24 @@ function createPokemonCard(name, images) {
         title.append(" ", price);
     }
 
-    cardItem.append(button, title);
+        // ZOOM BUTTON (sits on top of the card, opens the enlarged view)
+
+    const cardWrap = document.createElement("div");
+    cardWrap.className = "kaart-wrap";
+
+    const zoomButton = document.createElement("button");
+    zoomButton.className = "zoom-btn";
+    zoomButton.type = "button";
+    zoomButton.setAttribute("aria-label", `Enlarge ${displayName} card`);
+    zoomButton.textContent = "⤢";
+
+    zoomButton.addEventListener("click", () => {
+        openViewer(displayName, front, back, button);
+    });
+
+    cardWrap.append(button, zoomButton);
+
+    cardItem.append(cardWrap, title);
 
     return cardItem;
 }
